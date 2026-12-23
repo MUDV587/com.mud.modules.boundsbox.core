@@ -1,0 +1,17 @@
+{
+  "name": "MUD.Modules.BoundsBox.Core",
+  "rootNamespace": "MUD.Modules.BoundsBox",
+  "references": [
+    "MUD.Modules.Box.Core",
+    "MUD.Modules.Pointer.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

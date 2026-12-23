@@ -1,0 +1,19 @@
+{
+  "name": "MUD.Modules.BoundsBox.Core.Tests",
+  "rootNamespace": "MUD.Modules.BoundsBox.Tests",
+  "references": [
+    "MUD.Modules.BoundsBox.Core",
+    "MUD.Modules.Box.Core",
+    "MUD.Modules.Pointer.Core",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [ "Editor" ],
+  "excludePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": [ "nunit.framework.dll" ],
+  "autoReferenced": false,
+  "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
