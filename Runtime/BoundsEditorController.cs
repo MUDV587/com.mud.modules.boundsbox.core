@@ -15,6 +15,8 @@ namespace MUD.Modules.BoundsBox
         public Rect Bounds { get; set; }
         public float HandleSize { get; set; } = 8f;
         public float MinSize { get; set; } = 1f;
+        /// <summary>Snap resolved edges to this grid. 0 disables snapping.</summary>
+        public float SnapStep { get; set; }
         public bool IsEditing { get; private set; }
 
         public event Action<Rect> Changed;
@@ -25,6 +27,8 @@ namespace MUD.Modules.BoundsBox
         private Rect _startBounds;
         private Vector2 _startPointer;
         private int _pointerId = int.MinValue;
+        private bool _keepAspect;
+        private bool _fromCenter;
 
         public void Feed(in PointerSnapshot pointer)
         {
@@ -37,6 +41,8 @@ namespace MUD.Modules.BoundsBox
                 _pointerId = pointer.PointerId;
                 _startBounds = Bounds;
                 _startPointer = pointer.ScreenPosition;
+                _keepAspect = (pointer.Modifiers & PointerModifiers.Shift) != 0;
+                _fromCenter = (pointer.Modifiers & PointerModifiers.Alt) != 0;
                 return;
             }
 
@@ -95,7 +101,7 @@ namespace MUD.Modules.BoundsBox
 
             switch (_handle)
             {
-                case Handle.Move: return new Rect(b.position + delta, b.size);
+                case Handle.Move: return SnapRect(new Rect(b.position + delta, b.size));
                 case Handle.Left: xMin += delta.x; break;
                 case Handle.Right: xMax += delta.x; break;
                 case Handle.Bottom: yMin += delta.y; break;
@@ -104,6 +110,28 @@ namespace MUD.Modules.BoundsBox
                 case Handle.TopRight: xMax += delta.x; yMax += delta.y; break;
                 case Handle.BottomLeft: xMin += delta.x; yMin += delta.y; break;
                 case Handle.BottomRight: xMax += delta.x; yMin += delta.y; break;
+            }
+
+            bool movedLeft = xMin != b.xMin, movedRight = xMax != b.xMax;
+            bool movedBottom = yMin != b.yMin, movedTop = yMax != b.yMax;
+
+            if (_keepAspect && IsCorner(_handle))
+            {
+                float aspect = Mathf.Max(1e-5f, b.width / Mathf.Max(1e-5f, b.height));
+                float w = xMax - xMin, h = yMax - yMin;
+                if (Mathf.Abs(w) > Mathf.Abs(h) * aspect)
+                    h = (h < 0f ? -1f : 1f) * Mathf.Abs(w) / aspect;
+                else
+                    w = (w < 0f ? -1f : 1f) * Mathf.Abs(h) * aspect;
+                if (movedLeft) xMin = xMax - w; else xMax = xMin + w;
+                if (movedBottom) yMin = yMax - h; else yMax = yMin + h;
+            }
+
+            if (_fromCenter)
+            {
+                var c = b.center;
+                if (movedLeft) xMax = 2f * c.x - xMin; else if (movedRight) xMin = 2f * c.x - xMax;
+                if (movedBottom) yMax = 2f * c.y - yMin; else if (movedTop) yMin = 2f * c.y - yMax;
             }
 
             float min = Mathf.Max(0f, MinSize);
@@ -118,7 +146,31 @@ namespace MUD.Modules.BoundsBox
                 else yMin = yMax - min;
             }
 
+            return SnapRect(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
+        }
+
+        private Rect SnapRect(Rect r)
+        {
+            if (SnapStep <= 0.0001f) return r;
+            float xMin = Mathf.Round(r.xMin / SnapStep) * SnapStep;
+            float xMax = Mathf.Round(r.xMax / SnapStep) * SnapStep;
+            float yMin = Mathf.Round(r.yMin / SnapStep) * SnapStep;
+            float yMax = Mathf.Round(r.yMax / SnapStep) * SnapStep;
+            float min = Mathf.Max(0f, MinSize);
+            if (xMax - xMin < min) xMax = xMin + min;
+            if (yMax - yMin < min) yMax = yMin + min;
             return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        private static bool IsCorner(Handle h) =>
+            h == Handle.TopLeft || h == Handle.TopRight || h == Handle.BottomLeft || h == Handle.BottomRight;
+
+        /// <summary>Move the bounds by <paramref name="delta"/> (keyboard nudge); ignored while editing.</summary>
+        public void Nudge(Vector2 delta)
+        {
+            if (IsEditing) return;
+            Bounds = SnapRect(new Rect(Bounds.position + delta, Bounds.size));
+            Changed?.Invoke(Bounds);
         }
     }
 }
