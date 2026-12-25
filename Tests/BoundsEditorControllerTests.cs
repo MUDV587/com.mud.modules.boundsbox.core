@@ -57,6 +57,15 @@ namespace MUD.Modules.BoundsBox.Tests
         }
 
         [Test]
+        public void CollapsedRect_Can_Be_Grown_From_The_Side_Under_The_Pointer()
+        {
+            var c = new BoundsEditorController { Bounds = new Rect(0f, 0f, 2f, 50f), HandleSize = 8f, MinSize = 10f };
+            c.Feed(Pointer(new Vector2(2f, 25f), down: true)); // right edge is nearer than the left one
+            c.Feed(Pointer(new Vector2(40f, 25f), held: true));
+            Assert.AreEqual(40f, c.Bounds.width);
+        }
+
+        [Test]
         public void Cancel_RestoresStart_AndDoesNotConfirm()
         {
             var c = Create(new Rect(0, 0, 100, 50));

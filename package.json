@@ -1,6 +1,6 @@
 {
   "name": "com.mud.modules.boundsbox.core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "MUD.Modules.BoundsBox.Core",
   "description": "Bounds box interaction: move and resize an existing rect with handles.",
   "unity": "2022.3",
@@ -8,9 +8,66 @@
   "category": "Framework",
   "type": "library",
   "dependencies": {
-    "com.mud.modules.box.core": "0.1.0",
+    "com.mud.modules.box.core": "0.2.0",
     "com.mud.modules.pointer.core": "0.1.0"
   },
-  "keywords": [ "bounds", "box", "interaction", "handle" ],
-  "author": { "name": "MUD", "email": "1071458987@qq.com", "url": "https://github.com/MUDV587" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MUDV587/com.mud.modules.boundsbox.core.git"
+  },
+  "changelogUrl": "https://github.com/MUDV587/com.mud.modules.boundsbox.core/blob/master/CHANGELOG.md",
+  "licensesUrl": "https://github.com/MUDV587/com.mud.modules.boundsbox.core/blob/master/LICENSE",
+  "keywords": [
+    "bounds",
+    "box",
+    "interaction",
+    "handle"
+  ],
+  "samples": [
+    {
+      "displayName": "Bounds Demo (UGUI)",
+      "description": "Bounds editing demo with the UGUI backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoUGUI"
+    },
+    {
+      "displayName": "Bounds Demo (ALINE)",
+      "description": "Bounds editing demo with the ALINE backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoALINE"
+    },
+    {
+      "displayName": "Bounds Demo (LineRenderer)",
+      "description": "Bounds editing demo with the LineRenderer backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoLineRenderer"
+    },
+    {
+      "displayName": "Bounds Demo (RendererFeature)",
+      "description": "Bounds editing demo with the RendererFeature backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoRendererFeature"
+    },
+    {
+      "displayName": "Bounds Demo (Shader)",
+      "description": "Bounds editing demo with the Shader backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoShader"
+    },
+    {
+      "displayName": "Bounds Demo (Shapes)",
+      "description": "Bounds editing demo with the Shapes backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoShapes"
+    },
+    {
+      "displayName": "Bounds Demo (SpriteRenderer)",
+      "description": "Bounds editing demo with the SpriteRenderer backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoSpriteRenderer"
+    },
+    {
+      "displayName": "Bounds Demo (UIToolkit)",
+      "description": "Bounds editing demo with the UIToolkit backend: multiple regions, hover highlight, resize/move, minimum size and the shared style panel.",
+      "path": "Samples~/BoundsDemoUIToolkit"
+    }
+  ],
+  "author": {
+    "name": "MUD",
+    "email": "1071458987@qq.com",
+    "url": "https://github.com/MUDV587"
+  }
 }

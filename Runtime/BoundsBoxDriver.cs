@@ -71,16 +71,21 @@ namespace MUD.Modules.BoundsBox
             _controller.Changed -= Push;
             _controller.Confirmed -= Push;
             _controller.Cancelled -= Push;
+            if (_controller.IsEditing) _controller.Cancel();
+            // Cancel() restores the pre-drag rect; keep the serialized copy in sync so
+            // re-enabling the driver does not resurrect the half-edited bounds.
+            bounds = _controller.Bounds;
+            _boundsRenderer?.SetVisible(false);
+            for (int i = 0; i < _handles.Length; i++) _handles[i]?.SetVisible(false);
         }
 
         private void Update()
         {
-            if (_input == null) return;
-            if (_input.TryGetPointer(out var pointer))
-            {
+            if (_input != null && _input.TryGetPointer(out var pointer))
                 _controller.Feed(pointer);
-                bounds = _controller.Bounds;
-            }
+            else
+                _controller.Feed(PointerSnapshot.None);
+            bounds = _controller.Bounds;
         }
 
         public void SetInputSource(IPointerSource source) => _input = source;
@@ -98,7 +103,8 @@ namespace MUD.Modules.BoundsBox
             if (_boundsRenderer != null && _boundsRenderer.IsSupported)
                 _boundsRenderer.Apply(Snapshot(rect, boundsStyle));
 
-            float half = Mathf.Max(1f, handleSize) * 0.5f;
+            // Draw handles with the same size the controller hit-tests against.
+            float half = Mathf.Max(1f, _controller.HandleSize) * 0.5f;
             for (int i = 0; i < _handles.Length; i++)
             {
                 var handle = _handles[i];

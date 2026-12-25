@@ -43,14 +43,23 @@ namespace MUD.Modules.BoundsBox
                 _startPointer = pointer.ScreenPosition;
                 _keepAspect = (pointer.Modifiers & PointerModifiers.Shift) != 0;
                 _fromCenter = (pointer.Modifiers & PointerModifiers.Alt) != 0;
-                return;
+                // Do not return here: a synthetic source can deliver down and up in one snapshot.
             }
 
             if (pointer.CancelRequested || !pointer.IsPresent) { Cancel(); return; }
             if (pointer.PointerId != _pointerId) return;
+            if (!pointer.IsDown && !pointer.IsHeld && !pointer.IsUp) { Cancel(); return; }
 
-            Bounds = Resolve(pointer.ScreenPosition - _startPointer);
-            Changed?.Invoke(Bounds);
+            var delta = pointer.ScreenPosition - _startPointer;
+            if (delta != Vector2.zero)
+            {
+                var next = Resolve(delta);
+                if (next != Bounds)
+                {
+                    Bounds = next;
+                    Changed?.Invoke(Bounds);
+                }
+            }
 
             if (pointer.IsUp)
             {
@@ -78,10 +87,26 @@ namespace MUD.Modules.BoundsBox
             if (p.x < b.xMin - h || p.x > b.xMax + h || p.y < b.yMin - h || p.y > b.yMax + h)
                 return Handle.None;
 
-            bool left = Mathf.Abs(p.x - b.xMin) <= h;
-            bool right = Mathf.Abs(p.x - b.xMax) <= h;
-            bool bottom = Mathf.Abs(p.y - b.yMin) <= h;
-            bool top = Mathf.Abs(p.y - b.yMax) <= h;
+            float dLeft = Mathf.Abs(p.x - b.xMin), dRight = Mathf.Abs(p.x - b.xMax);
+            float dBottom = Mathf.Abs(p.y - b.yMin), dTop = Mathf.Abs(p.y - b.yMax);
+
+            bool left = dLeft <= h, right = dRight <= h;
+            bool bottom = dBottom <= h, top = dTop <= h;
+
+            // A rect thinner than two handle bands is near both edges of an axis: keep only the
+            // nearer one, so a collapsed rect can be dragged back open from the side the pointer
+            // is on instead of being pinned to the opposite side. Points strictly inside such a
+            // thin rect stay interior so the rect can still be moved as a whole.
+            if (left && right)
+            {
+                if (b.xMin < p.x && p.x < b.xMax) { left = false; right = false; }
+                else if (dLeft <= dRight) right = false; else left = false;
+            }
+            if (bottom && top)
+            {
+                if (b.yMin < p.y && p.y < b.yMax) { bottom = false; top = false; }
+                else if (dBottom <= dTop) top = false; else bottom = false;
+            }
 
             if (left && top) return Handle.TopLeft;
             if (right && top) return Handle.TopRight;
@@ -112,9 +137,6 @@ namespace MUD.Modules.BoundsBox
                 case Handle.BottomRight: xMax += delta.x; yMin += delta.y; break;
             }
 
-            bool movedLeft = xMin != b.xMin, movedRight = xMax != b.xMax;
-            bool movedBottom = yMin != b.yMin, movedTop = yMax != b.yMax;
-
             if (_keepAspect && IsCorner(_handle))
             {
                 float aspect = Mathf.Max(1e-5f, b.width / Mathf.Max(1e-5f, b.height));
@@ -123,15 +145,24 @@ namespace MUD.Modules.BoundsBox
                     h = (h < 0f ? -1f : 1f) * Mathf.Abs(w) / aspect;
                 else
                     w = (w < 0f ? -1f : 1f) * Mathf.Abs(h) * aspect;
-                if (movedLeft) xMin = xMax - w; else xMax = xMin + w;
-                if (movedBottom) yMin = yMax - h; else yMax = yMin + h;
+                // Anchor the corner opposite the dragged handle. Deriving the anchor from the
+                // handle (not from whether an axis happened to move) keeps the opposite corner
+                // fixed even when the pointer moves along a single axis.
+                bool anchorRight = _handle == Handle.TopLeft || _handle == Handle.BottomLeft;
+                bool anchorTop = _handle == Handle.BottomLeft || _handle == Handle.BottomRight;
+                if (anchorRight) xMin = xMax - w; else xMax = xMin + w;
+                if (anchorTop) yMin = yMax - h; else yMax = yMin + h;
             }
 
             if (_fromCenter)
             {
                 var c = b.center;
-                if (movedLeft) xMax = 2f * c.x - xMin; else if (movedRight) xMin = 2f * c.x - xMax;
-                if (movedBottom) yMax = 2f * c.y - yMin; else if (movedTop) yMin = 2f * c.y - yMax;
+                bool dragLeft = _handle == Handle.Left || _handle == Handle.TopLeft || _handle == Handle.BottomLeft;
+                bool dragRight = _handle == Handle.Right || _handle == Handle.TopRight || _handle == Handle.BottomRight;
+                bool dragBottom = _handle == Handle.Bottom || _handle == Handle.BottomLeft || _handle == Handle.BottomRight;
+                bool dragTop = _handle == Handle.Top || _handle == Handle.TopLeft || _handle == Handle.TopRight;
+                if (dragLeft) xMax = 2f * c.x - xMin; else if (dragRight) xMin = 2f * c.x - xMax;
+                if (dragBottom) yMax = 2f * c.y - yMin; else if (dragTop) yMin = 2f * c.y - yMax;
             }
 
             float min = Mathf.Max(0f, MinSize);
